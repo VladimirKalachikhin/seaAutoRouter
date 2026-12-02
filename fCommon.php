@@ -316,7 +316,7 @@ $pseudoDEMfile = "{$tileCacheDir}/{$DEMzoom}/{$tileX}/{$tileY}.png";
 clearstatcache(true,$pseudoDEMfile);
 if(!file_exists($pseudoDEMfile)){
 	//error_log("[getTile] Псевдо-DEM тайла $pseudoDEMfile нет, создаём.");
-	for($i=0;$i<30;$i++){	// ну за 30-то секунд кто-то там скачает тайл?
+	for($i=0;$i<60;$i++){	// ну за 30-то секунд кто-то там скачает тайл? Авотхрен: .mbtiles от OpenDataCharts можно скачивать и минуту.
 		$options = json_encode($currentOptions,JSON_UNESCAPED_UNICODE);
 		$execSTR = "$phpCLIexec getTile.php -x $tileX -y $tileY --options='$options'  2>&1";	// ждать
 		//error_log("[getTile] Попытка $i. Запускаем создание псевдо-DEM файла");

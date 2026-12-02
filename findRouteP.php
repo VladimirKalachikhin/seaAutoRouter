@@ -238,22 +238,25 @@ while (true) {
 	// В prepareData конкретному потомку передаётся команда только после того, как от него
 	// придёт ответ на предыдущую.
 	$preparedData = $fromStart->prepareData($dataForChilds);
-	//echo "preparedData:"; var_dump($preparedData); echo "\n";
+	//echo "Первый потомок, preparedData:"; var_dump($preparedData); echo "\n";
 	if($preparedData){
 		if(is_array($preparedData)){	// от потомка пришёл массив
 			$routeS = $preparedData;
-			echo "Получили от потомка fromStart маршрут: \n";// print_r($routeS); echo "\n";
+			//echo "Получили от потомка fromStart маршрут: \n";// print_r($routeS); echo "\n";
 			$lastPoint = $routeS[count($routeS)-1];
 			//echo "lastPoint:"; print_r($lastPoint); echo ", она равна последней?:".($lastPoint == $toInGlobalPixels)."\n";
 			if($lastPoint == $toInGlobalPixels){	// Последний элемент полученного массива - конечная точка.
-				echo "Маршрут найден путём построения от начала до конца.\n";
+				//echo "Маршрут найден путём построения от начала до конца.\n";
 				// Завершаем поиск - маршрут построен. Этот потомок уже должен был убиться, но есть ещё один.
 				$path = $routeS;
 				$dataForChilds = 'enough'; 
 				$success = true;
-				// Прервём цикл, пусть не отсылая enough. Другие потомки умрут сами.
-				// Потому что иначе нужен ещё один флаг, указывающий, что маршрут построен
+				// Прервём цикл, пусть не отсылая enough. Другие потомки умрут сами. Авотхрен. Они не умрут, а будут вечно ждать команды.
+				// Поэтому надо либо команду таки послать, либо убить сокет к потомку. А лучше - и то и то.
+				// Но потомок по enough присылает построенный им кусок маршрута, что нам тут не надо.
+				// Потэтому нужен ещё один флаг, указывающий, что маршрут построен
 				// целиком с одного конца, и не нужно получать кусок с другого конца и объединять.
+				// Чтобы этого не делать - мы тут прерываем основной цикл, а в awayChild - убиваем сокет с потомком.
 				break;	
 			};
 		}
@@ -266,7 +269,7 @@ while (true) {
 		// Завершаем поиск - маршрут не найден. Этот потомок уже должен был убиться, но есть ещё один.
 		$dataForChilds = 'enough'; 
 		$success = false;
-		// Прервём цикл, пусть не отсылая enough. Другие потомки умрут сами.
+		// Прервём цикл, пусть не отсылая enough. 
 		break;	
 	};
 	//echo "От потомка fromStart получили и обработали данные:";var_dump($preparedData);
@@ -276,22 +279,20 @@ while (true) {
 	// В prepareData конкретному потомку передаётся команда только после того, как от него
 	// придёт ответ на предыдущую.
 	$preparedData = $fromGoal->prepareData($dataForChilds);
-	//echo "preparedData:"; var_dump($preparedData); echo "\n";
+	//echo "Второй потомок, preparedData:"; var_dump($preparedData); echo "\n";
 	if($preparedData){
 		if(is_array($preparedData)){	// от потомка пришёл массив
 			$routeG = $preparedData;
-			echo "Получили от потомка fromGoal маршрут: \n";// print_r($routeG); echo "\n";
+			//echo "Получили от потомка fromGoal маршрут: \n";// print_r($routeG); echo "\n";
 			$lastPoint = $routeG[count($routeG)-1];
 			//echo "lastPoint:"; print_r($lastPoint); echo ", она равна первой?:".($lastPoint == $fromInGlobalPixels)."\n";
 			if($lastPoint == $fromInGlobalPixels){	// Последний элемент полученного массива - конечная точка.
-				echo "Маршрут найден путём построения от конца до начала.\n";
+				//echo "Маршрут найден путём построения от конца до начала.\n";
 				// Завершаем поиск - маршрут построен. Этот потомок уже должен был убиться, но есть ещё один.
 				$path = $routeG;
 				$dataForChilds = 'enough'; 
 				$success = true;
-				// Прервём цикл, пусть не отсылая enough. Другие потомки умрут сами.
-				// Потому что иначе нужен ещё один флаг, указывающий, что маршрут построен
-				// целиком с одного конца, и не нужно получать кусок с другого конца и объединять.
+				// Прервём цикл, пусть не отсылая enough. 
 				break;	
 			};
 		}
@@ -304,7 +305,7 @@ while (true) {
 		// Завершаем поиск - маршрут не найден. Этот потомок уже должен был убиться, но есть ещё один.
 		$dataForChilds = 'enough'; 
 		$success = false;
-		// Прервём цикл, пусть не отсылая enough. Другие потомки умрут сами.
+		// Прервём цикл, пусть не отсылая enough.
 		break;	
 	};
 	//echo "От потомка fromGoal получили и обработали данные:";var_dump($preparedData);
@@ -315,7 +316,7 @@ while (true) {
 		if(lineOfSight($currentKeyS,$currentKeyG,$scores)){
 			sscanf($currentKeyS, "%d:%d", $xS, $yS);	// эта штука радикально быстрей explode
 			sscanf($currentKeyG, "%d:%d", $xG, $yG);	// эта штука радикально быстрей explode
-			echo "Видимость достигнута из точки "; print_r(globalPixelsToGeo(array('x'=>$xS,'y'=>$yS),$DEMzoom,$DEMtileSize)); echo " в точку "; print_r(globalPixelsToGeo(array('x'=>$xG,'y'=>$yG),$DEMzoom,$DEMtileSize)); echo "\n"; 
+			//echo "Видимость достигнута из точки "; print_r(globalPixelsToGeo(array('x'=>$xS,'y'=>$yS),$DEMzoom,$DEMtileSize)); echo " в точку "; print_r(globalPixelsToGeo(array('x'=>$xG,'y'=>$yG),$DEMzoom,$DEMtileSize)); echo "\n"; 
 			//echo "Посылаем enough\n";
 			$dataForChilds = 'enough'; // Завершаем поиск - цель достигнута
 		};
@@ -508,7 +509,7 @@ while($doMainLoop) {
 			$path = reconstructRoute($scores,$currentKey);
 			$path = smoothing($path,$scores);	// сглаживание: и меньше отсылать, а главное $scores свой в этом процессе.
 			$path = superSmoothing($path,$scores);
-			error_log("Потомок $name: Цель достигнута, создан путь длиной в ".count($path)." точек.");
+			//error_log("Потомок $name: Цель достигнута, создан путь длиной в ".count($path)." точек.");
 			$processedData = $path;
 			$doMainLoop = false;	// оно отправит и завершит основной цикл.
 		};
@@ -720,22 +721,26 @@ if($this->command){	// Есть что писать
 } // end function writeData
 
 public function awayChild(){
-//@socket_close($this->socket);	// сюда должно попадать, когда сокеты уже закрыты
+// Закрывая сокет, мы подаём дочернему процессу сигнал умереть. Правильно было бы послать ему enough, но в этом случае
+// потомок вернёт кусок построенного им пути, что не надо в случае, если путь уже построен другим потомком.
+// Чтобы не отслеживать это обстоятельство отдельно - мы тупо прерываем коммуникацию с потомком.
+if($this->socket) socket_close($this->socket);	// Из-за говёного PHP 8 мы ранее сделали закрытый сокет не сокетом, и теперь можно узнать, что оно не сокет.
+echo "[awayChild] Посылаем запрос о состоянии потомка {$this->childProcessPID}\n";
 $ret = pcntl_waitpid($this->childProcessPID,$status,0,$rusage);
 if ($ret === -1) {
 	$errNo = pcntl_get_last_error();
 	$errMsg = pcntl_strerror($errNo);
-	print "PARENT pcntl_waitpid FAILED ({$errNo}): {$errMsg}\n";
+	error_log("[awayChild] PARENT pcntl_waitpid FAILED ({$errNo}): {$errMsg}\n");
 }
 elseif ($ret === 0) {
-	print "PARENT pcntl_waitpid: No exited children.\n";
+	echo "[awayChild] No exited children.\n";
 }
 elseif (pcntl_wifexited($status)) {
-	print "PARENT pcntl_waitpid: Child PID {$ret} exited with status: " . pcntl_wexitstatus($status) . "\n";
+	echo "[awayChild] Child PID {$ret} exited with status: " . pcntl_wexitstatus($status) . "\n";
 	//var_dump($rusage);
 }
 else{
-	print "PARENT pcntl_waitpid: Child PID {$ret} was terminated by signal: " . pcntl_wtermsig($status) . "\n";
+	echo "[awayChild] Child PID {$ret} was terminated by signal: " . pcntl_wtermsig($status) . "\n";
 };
 } // end function awayChild
 

@@ -1,7 +1,7 @@
 <?php
 $defaultOptions = array(
-//"DEMtilesSource" => "https://tiles.openwaters.io/seascape/{z}/{x}/{y}.webp",
-"DEMtilesSource" => "http://192.168.10.10/tileproxy/tiles.php?z={z}&x={x}&y={y}&r=openwaters.DEM",
+"DEMtilesSource" => "https://tiles.openwaters.io/seascape/{z}/{x}/{y}.webp",
+//"DEMtilesSource" => "http://192.168.10.10/tileproxy/tiles.php?z={z}&x={x}&y={y}&r=openwaters.DEM",
 // Размер тайла файла DEM
 //"DEMtileSize" => 256,
 "DEMtileSize" => 512,
@@ -10,8 +10,9 @@ $defaultOptions = array(
 "DEMzoom" => 12, // The zoom of 12 corresponds to the usual accuracy of the map and the accuracy of household GNSS receivers.
 	// Zoom 11 is acceptable in practice, and speeds up route calculation tenfold.
 
-//"S57tilesSource" => "https://onlinemaps.skippo.cloud/s57_20250829/{z}/{x}/{y}.mvt",
-"S57tilesSource" => "http://192.168.10.10/tileproxy/tiles.php?z={z}&x={x}&y={y}&r=skippo",
+"S57tilesSource" => "https://onlinemaps.skippo.cloud/s57_20250829/{z}/{x}/{y}.mvt",
+//"S57tilesSource" => "http://192.168.10.10/tileproxy/tiles.php?z={z}&x={x}&y={y}&r=skippo",
+//"S57tilesSource" => "http://192.168.10.10/tileproxy/tiles.php?z={z}&x={x}&y={y}&r=OpenDataCharts",
 //"S57tilesSource" => "http://192.168.10.10/tileproxy/tiles.php?z={z}&x={x}&y={y}&r=openwaters.seamap",
 // тайла S-57 Следует указывать максимальный имеющийся масштаб.
 "S57zoom" => 13, // S-57 zoom. The maximum available scale should be specified.
