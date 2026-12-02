@@ -264,7 +264,7 @@ do{	// Будем ждать, когда все они вернут резуль
 				error_log("seaAutoRouter.php: Unsuccessful: finish point is unsafe.");
 				break;
 			default:
-				error_log("seaAutoRouter.php: Error $ret when create a route.");
+				error_log("seaAutoRouter.php: Error {$rteProcess['result_code']} when create a route.");
 			};
 		};
 		unset($rteProcess);	// иначе он, б..., не обновляется в следующий раз. См Warning https://www.php.net/manual/en/control-structures.foreach.php
