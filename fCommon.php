@@ -311,15 +311,16 @@ function getTile($tileNum){
 /* Получает/создаёт псевдо-DEM картинку, но не возвращает её, а записывает в глобальный массив
 $tileNum - строка x:y 
 */
-global $tilesCache,$tileCacheDir,$DEMzoom,$S57zoom,$currentOptions,$phpCLIexec;
+global $tilesCache,$tileCacheDir,$DEMzoom,$S57zoom,$currentOptions,$phpCLIexec,$ttl;
 sscanf($tileNum, "%d:%d", $tileX, $tileY);
 $pseudoDEMfile = "{$tileCacheDir}/{$DEMzoom}/{$tileX}/{$tileY}.png";
 clearstatcache(true,$pseudoDEMfile);
-if(!file_exists($pseudoDEMfile)){
+$options = json_encode($currentOptions,JSON_UNESCAPED_UNICODE);
+$execSTR = "$phpCLIexec getTile.php -x $tileX -y $tileY --options='$options'  2>&1";	// ждать
+clearstatcache(true,$pseudoDEMfile);
+if(!$mtime=@filemtime($pseudoDEMfile)){
 	//error_log("[getTile] Псевдо-DEM тайла $pseudoDEMfile нет, создаём.");
 	for($i=0;$i<60;$i++){	// ну за 30-то секунд кто-то там скачает тайл? Авотхрен: .mbtiles от OpenDataCharts можно скачивать и минуту.
-		$options = json_encode($currentOptions,JSON_UNESCAPED_UNICODE);
-		$execSTR = "$phpCLIexec getTile.php -x $tileX -y $tileY --options='$options'  2>&1";	// ждать
 		//error_log("[getTile] Попытка $i. Запускаем создание псевдо-DEM файла");
 		$ret = exec($execSTR,$output,$result_code);
 		//error_log("[getTile] Попытка $i. Создание псевдо-DEM файла завершилось с кодом $result_code");
@@ -337,6 +338,12 @@ if(!file_exists($pseudoDEMfile)){
 		};
 	};
 	//error_log("... создали.");
+}
+else {	// Псевдо-DEM тайл есть.
+	if((time()-$ttl)>$mtime){	// но он протух
+		//error_log("[getTile] Псевдо-DEM тайл $pseudoDEMfile протух, запускаем создание нового.");
+		$ret = exec($execSTR.' &',$output,$result_code);	// запустить создание нового, не ждать результата
+	};
 };
 clearstatcache(true,$pseudoDEMfile);
 $img = file_get_contents($pseudoDEMfile,false); 	// 

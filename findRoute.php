@@ -35,7 +35,7 @@ chdir(__DIR__); // задаем директорию выполнение скр
 
 require 'fGeodesy.php';
 require 'fCommon.php'; 	// 
-require 'params.php'; 	// Пользовательские умолчальные значения. Считаем, что там есть строго всёю
+require 'params.php'; 	// Пользовательские умолчальные значения. Считаем, что там есть строго всё.
 extract($defaultOptions);	// 
 if(!@$systemOptions['findRouteAlgorithm']) $systemOptions['findRouteAlgorithm'] = 'realFindRoute.php';
 if(!@$systemOptions['phpCLIexec']) $systemOptions['phpCLIexec'] = trim(explode(' ',trim(shell_exec("ps -p ".(getmypid())." -o command=")))[0]);	// из PID системной командой получаем командную строку и берём первый отделённый пробелом элемент. Считаем, что он - команда запуска php. Должно работать и в busybox.

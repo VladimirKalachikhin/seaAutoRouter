@@ -24,6 +24,8 @@ $defaultOptions = array(
 $systemOptions = array(
 //	Хранилище тайлов, каталог в файловой системе. Обычно -- ссылка на специальный раздел.
 "tileCacheDir" => 'tiles', 	// tile storage directory, in filesystem. Link is good idea.
+// Время, через которое подготовленные данные считаются протухшими, сек. Для того, чтобы сохранять соответствие с обновляющимися картами.
+"ttl" => 86400*15, // Cache timeout in seconds. To maintain alignment with the updated maps.
 
 // Собственно реализация алгоритма поиска пути между двумя точками
 // Auto route algorithm

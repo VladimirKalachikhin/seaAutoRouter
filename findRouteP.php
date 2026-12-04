@@ -39,7 +39,7 @@ chdir(__DIR__); // задаем директорию выполнение скр
 
 require 'fGeodesy.php';
 require 'fCommon.php'; 	// 
-require 'params.php'; 	// Пользовательские умолчальные значения. Считаем, что там есть строго всёю
+require 'params.php'; 	// Пользовательские умолчальные значения. Считаем, что там есть строго всё.
 extract($defaultOptions);	// 
 if(!@$systemOptions['phpCLIexec']) $systemOptions['phpCLIexec'] = trim(explode(' ',trim(shell_exec("ps -p ".(getmypid())." -o command=")))[0]);	// из PID системной командой получаем командную строку и берём первый отделённый пробелом элемент. Считаем, что он - команда запуска php. Должно работать и в busybox.
 extract($systemOptions);	// 
@@ -330,6 +330,7 @@ while (true) {
 			// здесь потребует повторного определения допустимости точек маршрутов, ибо здесь этой информации нет.
 			// С другой стороны, сглаживание здесь может уничтожить какие-нибудь нелепые углы.
 			//$path = array_values(smoothing($path,$scores));	
+			//$path = array_values(superSmoothing($path,$scores));	// 
 			error_log("The meeting has been reached, and a path of ".count($path)." points has been created."); 
 			$success = true;
 			break;	// Всё, прерываем цикл. Что там у потомков - уже не важно.
@@ -725,7 +726,7 @@ public function awayChild(){
 // потомок вернёт кусок построенного им пути, что не надо в случае, если путь уже построен другим потомком.
 // Чтобы не отслеживать это обстоятельство отдельно - мы тупо прерываем коммуникацию с потомком.
 if($this->socket) socket_close($this->socket);	// Из-за говёного PHP 8 мы ранее сделали закрытый сокет не сокетом, и теперь можно узнать, что оно не сокет.
-echo "[awayChild] Посылаем запрос о состоянии потомка {$this->childProcessPID}\n";
+//echo "[awayChild] Посылаем запрос о состоянии потомка {$this->childProcessPID}\n";
 $ret = pcntl_waitpid($this->childProcessPID,$status,0,$rusage);
 if ($ret === -1) {
 	$errNo = pcntl_get_last_error();
