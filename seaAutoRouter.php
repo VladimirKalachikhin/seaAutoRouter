@@ -1,9 +1,11 @@
 <?php ob_start();
-/* v. 0.0.2
+/* v. 0.1.0
 Строит маршрут между указанными точками в соответствии с указанными допустимыми глубинам 
 и расстояниями до препятствий. 
 Точки указываются как маршрут gpx. Проверяются все имеющиеся в файле gpx маршруты (rte), 
 но каждый по отдельности.
+
+cat testWay.gpx | php seaAutoRouter.php > testAuto.gpx
 
 Маршрут указывается точками и строится между ними. Если указанная точка маршрута не соответствует
 критериям, она изымается, и маршрут строится между предыдущей и следующей.
@@ -34,9 +36,9 @@
 12		finish point is unsafe
 20		already run
 
-cat testWay.gpx | php seaAutoRouter.php > testAuto.gpx
 
-
+История версий:
+0.1	использование GaladrielCache для сохранения псевдо-DEM тайлов
 */
 ini_set('error_reporting', E_ALL & ~E_NOTICE & ~E_STRICT & ~E_DEPRECATED);
 // следует ещё отключить WARNING и убрать из кода @, но это неудобно
@@ -100,14 +102,10 @@ $DEMtilesSource = html_entity_decode($DEMtilesSource);
 $S57tilesSource = html_entity_decode($S57tilesSource);
 // Организуем своё имя кеша псевдоDEM тайлов для получившегося конфига,
 // для чего сперва соберём текущий конфиг обратно в массив, а потом получим его хеш.
-$currentOptions = array();
+$currentOptions = array();	// соберём обратно переменные из конфига, но, возможно, изменённые переменными из $gpx['metadata']['desc']
 foreach($defaultOptions as $key=>$value){
 	$currentOptions[$key] = $$key;	// т.е., = значению переменной, имя которой в $key
 };
-$optHash = hash('crc32b',serialize($currentOptions));
-//echo "optHash=$optHash; currentOptions: "; print_r($currentOptions); echo "\n";
-$tileCacheDir = "$tileCacheDir/$optHash";
-//echo "Data cache for this config is $tileCacheDir/;\n";
 
 if(!isset($gpx['rte'])){
 	error_log("No rte found in given gpx, no way available.");

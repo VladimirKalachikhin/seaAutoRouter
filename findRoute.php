@@ -34,7 +34,6 @@ ini_set('error_reporting', E_ALL & ~E_NOTICE & ~E_STRICT & ~E_DEPRECATED);
 chdir(__DIR__); // задаем директорию выполнение скрипта
 
 require 'fGeodesy.php';
-require 'fCommon.php'; 	// 
 require 'params.php'; 	// Пользовательские умолчальные значения. Считаем, что там есть строго всё.
 extract($defaultOptions);	// 
 if(!@$systemOptions['findRouteAlgorithm']) $systemOptions['findRouteAlgorithm'] = 'realFindRoute.php';
@@ -84,15 +83,15 @@ $currentOptions = json_decode(@$clioptions['options'],true);
 if($currentOptions) extract($currentOptions,EXTR_IF_EXISTS | EXTR_OVERWRITE);	// переписываем умолчалные указанными.
 $DEMtilesSource = html_entity_decode($DEMtilesSource);
 $S57tilesSource = html_entity_decode($S57tilesSource);
+require 'fCommon.php'; 	// Загружать всегда после params.php и презагрузки параметров пользовательскими!
 // Организуем своё имя кеша псевдоDEM тайлов для получившегося конфига,
 // для чего сперва соберём текущий конфиг обратно в массив, а потом получим его хеш.
 $currentOptions = array();
 foreach($defaultOptions as $key=>$value){
 	$currentOptions[$key] = $$key;	// т.е., = значению переменной, имя которой в $key
 };
-$optHash = hash('crc32b',serialize($currentOptions));
-$tileCacheDir = "$tileCacheDir/$optHash";
-error_log("Data cache for this config is $tileCacheDir");
+$mapName = hash('crc32b',serialize($currentOptions));	// Переменная должна быть обязательно, и глобальна!
+error_log("Data cache for this config is $mapName");
 
 // тайлы DEM, полученные из внешнего источника, ключ - строка номера тайла масштаба $DEMzoom
 // $tilesCache["$x:$y"]['img'] - img - это уже объект DG
@@ -122,16 +121,7 @@ $tiles = array_keys(tilesByStretch(array('from'=>$fromGeo,'to'=>$toGeo),$DEMzoom
 //echo "Понадобятся тайлы tiles:";print_r($tiles);echo "\n"; exit;
 // Мы считаем, что и начальная и конечная точки ранее были проверены на допустимость, т.е.,
 // тайлы, в которых они находятся, уже созданы. Поэтому просто запускаем создание остальных
-foreach($tiles as $tileKey){
-	sscanf($tileKey, "%d:%d", $tileX, $tileY);
-	$pseudoDEMfile = "{$tileCacheDir}/{$DEMzoom}/{$tileX}/{$tileY}.png";
-	//echo "Нужен тайл $tileKey $pseudoDEMfile\n";
-	clearstatcache(true,$pseudoDEMfile);
-	if(file_exists($pseudoDEMfile)) continue;
-	$options = json_encode($currentOptions,JSON_UNESCAPED_UNICODE);
-	//echo "Запускаем создание $tileKey\n";
-	exec("$phpCLIexec getTile.php -x $tileX -y $tileY --options='$options' > /dev/null 2>&1 &");	// не ждать
-};
+prepareTiles($tiles,$mapName,$DEMzoom,$currentOptions);
 // Штатный алгоритм работает с двух концов, поэтому сразу получим первый и последний тайлы.
 // Остальные будут загружены когда потребуются.
 $fromTile = $tiles[0];

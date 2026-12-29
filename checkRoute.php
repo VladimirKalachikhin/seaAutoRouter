@@ -1,5 +1,9 @@
 <?php ob_start();
 /* Поиск пути для одного gpx rte
+Сперва проверяет начальную, конечную и промежуточные точки путём isNodeSafeGeo, что вызывает построение псевдо-DEM
+тайла, если его ещё нет.
+Потом для каждой пары точек маршрута запускает собственно построение пути путём отдельного процсса findRoute.php
+
 Обмен данными через std в формате serialize.
 Параметр: --options, текущие опции.
 
@@ -28,7 +32,6 @@ if(IRun()){
 	exit(20);
 };
 require 'fGeodesy.php';
-require 'fCommon.php'; 	// 
 
 require 'params.php'; 	// Пользовательские умолчальные значения. Считаем, что там есть строго всёю
 extract($defaultOptions);	// 
@@ -40,15 +43,15 @@ $currentOptions = json_decode(@$clioptions['options'],true);
 if($currentOptions) extract($currentOptions,EXTR_IF_EXISTS | EXTR_OVERWRITE);	// переписываем умолчалные указанными.
 $DEMtilesSource = html_entity_decode($DEMtilesSource);
 $S57tilesSource = html_entity_decode($S57tilesSource);
+require 'fCommon.php'; 	// Загружать всегда после params.php и презагрузки параметров пользовательскими!
 // Организуем своё имя кеша псевдоDEM тайлов для получившегося конфига,
 // для чего сперва соберём текущий конфиг обратно в массив, а потом получим его хеш.
 $currentOptions = array();
 foreach($defaultOptions as $key=>$value){
 	$currentOptions[$key] = $$key;	// т.е., = значению переменной, имя которой в $key
 };
-$optHash = hash('crc32b',serialize($currentOptions));
-$tileCacheDir = "$tileCacheDir/$optHash";
-error_log("Data cache for this config is $tileCacheDir");
+$mapName = hash('crc32b',serialize($currentOptions));
+error_log("Map name for this config is $mapName");
 
 if(!$findRouteTimeout) $findRouteTimeout = 60*60;
 
@@ -156,11 +159,11 @@ for($i=0;$i<count($rte['rtept'])-1;$i++){	// каждую и следующую 
 		$cmd = array("$phpCLIexec", 'findRouteP.php', '--from='.base64_encode($pointsPair[$pairKey]['fromGeo']), '--to='.base64_encode($pointsPair[$pairKey]['toGeo']), '--options='.base64_encode($options));
 	};
 	// Запустим построение маршрута между этими точками
-	//echo "Запускается внешний процесс № $pairKey командой:\n$cmd\n"; //exit;
+	//echo "Запускается внешний процесс № $pairKey командой:"; print_r($cmd); echo "\n"; exit;
 	//echo "Запускается внешний процесс № $pairKey\n";
 	$pointsPair[$pairKey]['process'] = proc_open($cmd, $descriptorspec, $pointsPair[$pairKey]['pipes']);
 	if(!$pointsPair[$pairKey]['process']){	// оно вернёт false, если неуспешно
-		error_log("checkRoute.php: ERROR: It is not possible to open process for the findRoute.php");
+		error_log("checkRoute.php: ERROR: It is not possible to open process for the findRoute|P.php");
 		exit(1);
 	};
 	fclose($pointsPair[$pairKey]['pipes'][0]);	// мы ничего не собираемся передавать процессу
@@ -242,17 +245,17 @@ if($pointsPair){	// если построение маршрутов было з
 			if((!is_resource($pair['pipes'][1])) and (!is_resource($pair['pipes'][2]))){	// этот внешний процесс завершился и все данные получены, потому что оба потока закрыты
 				$ret = proc_close($pair['process']);		// Закроем и процесс.
 				//echo "Внешний процесс для пары № $pairKey завершился с кодом возврата $ret\n";// var_dump($pair); echo "\n";
-				error_log("The external process for pair No. $pairKey completed with a return code of $ret");
+				error_log("The findRoute external process for pair No. $pairKey completed with a return code of $ret");
 				error_log("The process reported:\n{$pair['outMessage']}");
 				if($ret){	// любой код, отличный от 0 означает, что всё сломалось и дальше строить маршрут нельзя
-					error_log("checkRoute.php: ERROR: findRoute.php ended with error $ret {$pair['outMessage']} when create a route for pair # $pairKey.");
+					error_log("checkRoute.php: ERROR: findRoute process ended with error $ret {$pair['outMessage']} when create a route for pair # $pairKey.");
 					exit($ret);
 				};
-				echo "Получен маршрут:"; var_dump($pair['route']); echo ";\n";
+				//echo "Получен маршрут:"; var_dump($pair['route']); echo ";\n";
 				$pair['route'] = json_decode(trim($pair['route']),true);
 				if(!$pair['route']){	// однако, json там кривой. Что-то не так.
 					closeAllProcesses($cmd); // Закрываем всё и обламываемся
-					error_log("checkRoute.php: ERROR: For pair # $pairKey findRoute.php returned not well formed json.");
+					error_log("checkRoute.php: ERROR: For pair # $pairKey findRoute process returned not well formed json.");
 					exit(1);
 				};
 			};

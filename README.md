@@ -10,7 +10,7 @@ And, of course, the author accepts no liability whatsoever.
 
 The application code has been written without the use of cybernetic entities, ‘best practices’, OOP or IDE.
 
-## v. 0.0
+## v. 0.1
 To build the route, the user-specified depth chart in [Digital Elevation Model (DEM)](https://www.mdpi.com/2072-4292/13/18/3581) format and a navigational vector chart in [mvt](https://mapbox.github.io/vector-tile-spec/) format are used, with feature names in accordance with the [IHO S-57 Transfer Standard for Digital Hydrographic Data](https://iho.int/en/standards-and-specifications). Unfortunately, we know of very few such maps, but two of them are listed in the default configuration file. Admittedly, they only cover the Scandinavian waters of the Baltic Sea, so mariners from other regions will have to find their own sources of information.  
 The app does not guarantee that it will calculate the shortest route, but the route it finds will be close to the shortest. If you need to find the shortest possible route, you can specify the relevant algorithm.  
 It is worth bearing in mind that calculating a route on an arbitrary map is a very resource-intensive task, so when using the app, you will need a powerful computer and a fair bit of patience. A processor with a large number of computing cores provides an advantage, because the application is designed with significant execution parallelism: each pair of points of each source route is calculated by a separate process.  
@@ -20,7 +20,7 @@ The main purpose is to create an output file in GPX format. Depending on the sou
 ## Features
 * The route is created based on the user's requirements: safe depth, vertical clearance, and acceptable distance to obstacles.
 * Data sources are specified by the user.
-* The map data prepared for route planning is stored locally and reused to build other routes in the same region.
+* The map data prepared for route planning is stored locally (direct or by [GaladrielCache](https://github.com/VladimirKalachikhin/Galadriel-cache )) and reused to build other routes in the same region.
 * It is possible to use a different route-planning algorithm. The app includes several traditional algorithms.
 * The parameters for calculating the route can be specified directly in the source gpx file.
 * The application can be run both from the command line and from a web server, for which there is a special wrapper with flexible features.
@@ -32,7 +32,7 @@ Remember that any maps are just maps, and in general, they have nothing to do wi
 
 
 ## Requirements
-Linux, GDAL/OGR, PHP>=7.4 You pay with performance for the fact that this works in PHP 8.
+Linux, GDAL>=3.7, PHP>=7.4 You pay with performance for the fact that this works in PHP 8.
 
 
 ## Installation
@@ -112,8 +112,8 @@ returns the route in the title image.
 Of course, `findRoute.php `it can also be run by a web server through a wrapper `autoRouterRUN.php `as described above.
 
 ### Specifying parameters in the gpx file
-Any route building parameters from the configuration file `params.php ` can be specified directly in the gpx source file. Эти параметры будут применены для построения маршрута по точкам этого файла.  
-Параметры должны указываться внутри поля \<desc\> блока \<metadata\> в виде строки json вида {"key":value}. Following the json syntax is mandatory. Simple text in the same field is acceptable.  
+Any route building parameters from the configuration file `params.php ` can be specified directly in the gpx source file. These parameters will be used to build a route based on the points in this file.  
+The parameters must be specified inside the \<desc\> field of the \<metadata\> block as a JSON string of the form {"key":value}. Following the json syntax is mandatory. Simple text in the same field is acceptable.  
 However, inside xml, which is gpx, many characters (at least & < >) are invalid, and in the json string must be replaced with their html representations (\&amp; \&lt; \&gt;)
 
 

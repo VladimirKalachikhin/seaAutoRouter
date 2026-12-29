@@ -26,7 +26,7 @@ $currentOptions
 12	finish point is unsafe
 20	already run
 
-php findRoute.php --from='{"lat":"59.382709","lon":"18.28331"}' --to='{"lat":"59.46671","lon":"18.491364"}' --options='{"DEMtilesSource":"http:\/\/192.168.10.10\/tileproxy\/tiles.php?z={z}&x={x}&y={y}&r=openwaters.DEM","DEMtileSize":512,"DEMzoom":12,"S57tilesSource":"http:\/\/192.168.10.10\/tileproxy\/tiles.php?z={z}&x={x}&y={y}&r=skippo","S57zoom":13,"safetyRadius":50,"shallowDepth":5,"verticalClearance":13,"tileCacheDir":"tiles","phpCLIexec":"php"}'
+php findRouteP.php --from='{"lat":"59.382709","lon":"18.28331"}' --to='{"lat":"59.46671","lon":"18.491364"}' --options='{"DEMtilesSource":"http:\/\/192.168.10.10\/tileproxy\/tiles.php?z={z}&x={x}&y={y}&r=openwaters.DEM","DEMtileSize":512,"DEMzoom":12,"S57tilesSource":"http:\/\/192.168.10.10\/tileproxy\/tiles.php?z={z}&x={x}&y={y}&r=skippo","S57zoom":13,"safetyRadius":50,"shallowDepth":5,"verticalClearance":13,"tileCacheDir":"tiles","phpCLIexec":"php"}'
 
 Закатывать всё в base64 необходимо для корректной работы IRun(), потому что grep, который там внутри,
 сломается на специальных символах типа {}, и IRun() не сработает.
@@ -38,7 +38,6 @@ ini_set('error_reporting', E_ALL & ~E_NOTICE & ~E_STRICT & ~E_DEPRECATED);
 chdir(__DIR__); // задаем директорию выполнение скрипта
 
 require 'fGeodesy.php';
-require 'fCommon.php'; 	// 
 require 'params.php'; 	// Пользовательские умолчальные значения. Считаем, что там есть строго всё.
 extract($defaultOptions);	// 
 if(!@$systemOptions['phpCLIexec']) $systemOptions['phpCLIexec'] = trim(explode(' ',trim(shell_exec("ps -p ".(getmypid())." -o command=")))[0]);	// из PID системной командой получаем командную строку и берём первый отделённый пробелом элемент. Считаем, что он - команда запуска php. Должно работать и в busybox.
@@ -53,7 +52,7 @@ if(!$clioptions) {
 	echo "
 Find path between from and to arguments.
 Usage:
-php findRoute.php  --from='{\"lat\":real,\"lon\":real}' --to='{\"lat\":real,\"lon\":real}' [--options=string]
+php findRouteP.php  --from='{\"lat\":real,\"lon\":real}' --to='{\"lat\":real,\"lon\":real}' [--options=string]
 
 options - string with configuration file name, or json string of parameters as {\"key\":\"value\"} or base64_encode of json string.
 The configuration file must be a json valid file.
@@ -69,14 +68,14 @@ if(isset($clioptions['options'])){
 //
 require('fIRun.php'); 	// 
 if(IRun()){
-	error_log("findRoute.php - The route between {$clioptions['from']} and {$clioptions['to']} is processing now.");
+	error_log("findRouteP.php: The route between {$clioptions['from']} and {$clioptions['to']} is processing now.");
 	exit(20);
 };
 //
 $fromGeo = json_decode($clioptions['from'],true);
 $toGeo = json_decode($clioptions['to'],true);
 if(!$fromGeo or !$toGeo){
-	error_log("findRoute.php - no endpoints geted.");
+	error_log("findRouteP.php: no endpoints geted.");
 	exit(2);
 };
 //
@@ -85,18 +84,17 @@ $currentOptions = json_decode(@$clioptions['options'],true);
 if($currentOptions) extract($currentOptions,EXTR_IF_EXISTS | EXTR_OVERWRITE);	// переписываем умолчалные указанными.
 $DEMtilesSource = html_entity_decode($DEMtilesSource);
 $S57tilesSource = html_entity_decode($S57tilesSource);
+require 'fCommon.php'; 	// Загружать всегда после params.php и презагрузки параметров пользовательскими!
 // Организуем своё имя кеша псевдоDEM тайлов для получившегося конфига,
 // для чего сперва соберём текущий конфиг обратно в массив, а потом получим его хеш.
 $currentOptions = array();
 foreach($defaultOptions as $key=>$value){
 	$currentOptions[$key] = $$key;	// т.е., = значению переменной, имя которой в $key
 };
-$optHash = hash('crc32b',serialize($currentOptions));
-$tileCacheDir = "$tileCacheDir/$optHash";
-error_log("Data cache for this config is $tileCacheDir");
+$mapName = hash('crc32b',serialize($currentOptions));	// Переменная должна быть обязательно, и глобальна!
+error_log("findRouteP.php: Data cache for this config is $mapName");
 
 // тайлы DEM, полученные из внешнего источника, ключ - строка номера тайла масштаба $DEMzoom
-// Заполняется в getTile()
 // $tilesCache["$x:$y"]['img'] - img - это уже объект DG
 // $tilesCache[$tileNum]['pointCosts'][$point] = float - кеш стоимости прохождения точек этого тайла
 $tilesCache = array();	
@@ -108,11 +106,11 @@ $safetyRadiusPIX = (int)round($safetyRadius/$pixelResolution);	// минимал
 $fromInGlobalPixels = geoToGlobalPixels($fromGeo,$DEMzoom,$DEMtileSize);	// fGeodesy.php
 $toInGlobalPixels = geoToGlobalPixels($toGeo,$DEMzoom,$DEMtileSize);
 if(!isNodeSafe($fromInGlobalPixels['x'],$fromInGlobalPixels['y'])) {
-	error_log("The point 'from' is located in unsafe places.");
+	error_log("findRouteP.php: The point 'from' is located in unsafe places.");
 	exit(10);
 };
 if(!isNodeSafe($toInGlobalPixels['x'],$toInGlobalPixels['y'])) {
-	error_log("The point 'to' is located in unsafe places.");
+	error_log("findRouteP.php: The point 'to' is located in unsafe places.");
 	exit(10);
 };
 // Подсчет количества возможно затронутых тайлов и запуск их создания (не получения)
@@ -125,16 +123,7 @@ $tiles = array_keys(tilesByStretch(array('from'=>$fromGeo,'to'=>$toGeo),$DEMzoom
 //print_r($fromGeo); print_r($toGeo); echo "\n"; exit;
 // Мы считаем, что и начальная и конечная точки ранее были проверены на допустимость, т.е.,
 // тайлы, в которых они находятся, уже созданы. Поэтому просто запускаем создание остальных
-foreach($tiles as $tileKey){
-	sscanf($tileKey, "%d:%d", $tileX, $tileY);
-	$pseudoDEMfile = "{$tileCacheDir}/{$DEMzoom}/{$tileX}/{$tileY}.png";
-	//echo "Нужен тайл $tileKey $pseudoDEMfile\n";
-	clearstatcache(true,$pseudoDEMfile);
-	if(file_exists($pseudoDEMfile)) continue;
-	$options = json_encode($currentOptions,JSON_UNESCAPED_UNICODE);
-	//echo "Запускаем создание $tileKey\n";
-	exec("$phpCLIexec getTile.php -x $tileX -y $tileY --options='$options' > /dev/null 2>&1 &");	// не ждать
-};
+prepareTiles($tiles,$mapName,$DEMzoom,$currentOptions);
 // Заполним $tilesCache первым и последним тайлом перед форком.
 // Процессам будет передана "ленивая" копия, т.е., фактически $tilesCache останется в одном
 // экземпляре, а не в трёх. В трёх он станет, когда потомки запишут в него свои тайлы.
@@ -144,19 +133,19 @@ $toTile = end($tiles);
 if($fromTile == $toTile){
 	$res = getTile($fromTile);
 	if(!$res){	// Ну мало ли... Конечно, проблема наличия первого и последнего тайлов к этому моменту уже решена.
-		error_log("findRoute.php: couldn't get the pseudo DEM file $fromTile");
+		error_log("findRouteP.php: couldn't get the pseudo DEM file $fromTile");
 		exit(7);
 	};
 }
 else {
 	$res = getTile($fromTile);
 	if(!$res){	// Ну мало ли... Конечно, проблема наличия первого и последнего тайлов к этому моменту уже решена.
-		error_log("findRoute.php: couldn't get the pseudo DEM file $fromTile");
+		error_log("findRouteP.php: couldn't get the pseudo DEM file $fromTile");
 		exit(7);
 	};
 	$res = getTile($toTile);
 	if(!$res){	// Ну мало ли... Конечно, проблема наличия первого и последнего тайлов к этому моменту уже решена.
-		error_log("findRoute.php: couldn't get the pseudo DEM file $toTile");
+		error_log("findRouteP.php: couldn't get the pseudo DEM file $toTile");
 		exit(7);
 	};
 };
@@ -180,7 +169,7 @@ socket_create_pair(AF_UNIX, SOCK_STREAM, 0, $fromStartSockets);	// Они block
 // Создаём процесс первого потомка
 $pid = pcntl_fork();
 if ($pid === -1) {
-	error_log("findRoute.php - unknown ERROR with fork.");
+	error_log("findRouteP.php - unknown ERROR with fork.");
 	exit(1);
 };
 if($pid === 0) {
@@ -205,7 +194,7 @@ socket_create_pair(AF_UNIX, SOCK_STREAM, 0, $fromGoalSockets);	// Они block
 // Создаём процесс второго потомка
 $pid = pcntl_fork();
 if ($pid === -1) {
-	error_log("findRoute.php - unnown ERROR with fork.");
+	error_log("findRouteP.php - unnown ERROR with fork.");
 	exit(1);
 };
 if($pid === 0) {
@@ -331,7 +320,7 @@ while (true) {
 			// С другой стороны, сглаживание здесь может уничтожить какие-нибудь нелепые углы.
 			//$path = array_values(smoothing($path,$scores));	
 			//$path = array_values(superSmoothing($path,$scores));	// 
-			error_log("The meeting has been reached, and a path of ".count($path)." points has been created."); 
+			error_log("findRouteP.php: The meeting has been reached, and a path of ".count($path)." points has been created."); 
 			$success = true;
 			break;	// Всё, прерываем цикл. Что там у потомков - уже не важно.
 		};
@@ -352,7 +341,7 @@ while (true) {
 	$fromGoal->readPopulate();
 	
 	if(!$socksRead) {
-		echo "Потомков нет, всё кончено. success=$success;\n";
+		//echo "Потомков нет, всё кончено. success=$success;\n";
 		break;	
 	};
 
@@ -370,7 +359,7 @@ while (true) {
 	
 	// таймаут
 	if(!$num_changed_sockets){	
-		echo "Таймаут.\n";
+		//echo "Таймаут.\n";
 		continue;
 	};
 
@@ -394,10 +383,11 @@ $fromStart->awayChild();
 $fromGoal->awayChild();
 
 $endTime = hrtime(true);
-error_log("findRoute.php For time ".(($endTime-$startTime)/1000000000)." sec.");
-error_log("findRoute.php Consume ".(memory_get_peak_usage(true)/1024)." Kb of memory");
+error_log("findRouteP.php: For time ".(($endTime-$startTime)/1000000000)." sec.");
+error_log("findRouteP.php: Consume ".(memory_get_peak_usage(true)/1024)." Kb of memory");
 
 ob_end_clean();
+//exit;
 //header('Content-Type: application/xml;charset=utf-8;');
 if($success){
 	$path = array_map(function ($poinInGlobalPixels){	// перекатаем из пиксельных в географические координаты
@@ -408,7 +398,7 @@ if($success){
 	exit(0);
 }
 else{
-	error_log("findRoute.php: route from {$clioptions['from']} to {$clioptions['to']} not found");
+	error_log("findRouteP.php: route from {$clioptions['from']} to {$clioptions['to']} not found");
 	exit(10);
 };
 
@@ -442,7 +432,7 @@ ob_start();	// Мистическим путём оно работает вну�
 // nodeSafe безопасность проверена, или отсутствует, если ещё не проверяли. Это локальный кеш
 // собственно проверки глубины + проверка дистанции до опасности
 global $scores;
-error_log("Calculating the route between two points using the Parallel Double A* algorithm with smoothing");
+error_log("findRouteP.php child process $name: Calculating the route between two points using the Parallel Double A* algorithm with smoothing");
 // узлы, требующие просмотра. Очередь с приоритетом.
 // Вокруг этой очереди - все пляски. pointKey => f(point)
 // Кроме того, её нужно быстро сортировать по значению.
@@ -495,7 +485,7 @@ while($doMainLoop) {
 		break;
 	case 'more':	//echo "Потомок $name: родитель сказал давать следующую\n";
 		//echo "Потомок $name: openSet:"; print_r($openSet); echo "\n";
-		if(empty($openSet)){	echo "Потомок $name: а больше нету: путь не найден\n";
+		if(empty($openSet)){	//echo "Потомок $name: а больше нету: путь не найден\n";
 			$processedData = false;
 			$doMainLoop = false;	// оно отправит и завершит основной цикл.
 			break;	// case
